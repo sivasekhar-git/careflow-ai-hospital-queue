@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CareFlow AI | Hospital Queue Intelligence</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:#f4f7fb;color:#172033}
+.app{display:flex;min-height:100vh}.side{width:245px;background:#101828;color:#fff;padding:20px 15px;position:fixed;inset:0 auto 0 0;z-index:5}.brand{font-size:21px;font-weight:800;margin:7px 11px 25px}.brand span{color:#35c6a5}.nav button{width:100%;border:0;background:transparent;color:#b9c3d4;text-align:left;padding:11px 13px;border-radius:9px;margin:2px 0;cursor:pointer;font-size:13px}.nav button.active,.nav button:hover{background:#1f2a3d;color:#fff}.nav i{display:inline-block;width:27px;font-style:normal}.side-note{position:absolute;bottom:20px;left:18px;right:18px;background:#182337;padding:12px;border-radius:10px;color:#aeb9c9;font-size:11px;line-height:1.5}
+.main{margin-left:245px;width:calc(100% - 245px);padding:24px 30px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.top h1{font-size:24px;margin:0 0 4px}.muted{color:#667085;font-size:12px}.badge{background:#e8fff8;color:#087f67;padding:8px 12px;border-radius:20px;font-size:11px;font-weight:700}
+.page{display:none}.page.active{display:block}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card,.panel{background:#fff;border:1px solid #e6eaf0;border-radius:13px;padding:17px;box-shadow:0 3px 12px #10182808}.label{font-size:11px;color:#667085}.value{font-size:26px;font-weight:800;margin:7px 0}.up{font-size:11px;color:#079669}.warn{color:#d97706}.danger{color:#d92d20}.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;margin-top:16px}.panel h3{margin:0 0 13px;font-size:15px}.chart{height:270px}
+.alert{padding:12px;border-radius:10px;background:#fff4ed;border-left:4px solid #f79009;margin:8px 0;font-size:12px}.alert strong{display:block;margin-bottom:4px}.ok{background:#ecfdf3;border-left-color:#12b76a}.critical{background:#fff0f0;border-left-color:#e5484d}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid #eef0f4}th{color:#667085;font-size:10px;text-transform:uppercase}.status{padding:4px 8px;border-radius:14px;font-size:10px;font-weight:700}.red{background:#fee4e2;color:#b42318}.green{background:#dcfae9;color:#067647}.amber{background:#fff1c7;color:#a15c00}.blue{background:#eaf2ff;color:#175cd3}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.controls label{font-size:11px;color:#667085}.controls input,.controls select{width:100%;margin-top:5px;padding:9px;border:1px solid #d8dde7;border-radius:8px;background:#fff}.btn{border:0;background:#147d68;color:#fff;padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer}.btn.secondary{background:#eef7f5;color:#087f67}.btn:hover{opacity:.9}
+.recommend{border:1px solid #d8eee8;background:#f3fbf9;border-radius:11px;padding:15px;margin-top:13px}.recommend h4{margin:0 0 8px;color:#087f67}.recrow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #dceee9;font-size:12px}.recrow:last-child{border:0}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:13px}.mini{background:#f8fafc;border-radius:9px;padding:11px;font-size:11px;color:#667085}.mini b{display:block;font-size:18px;color:#172033;margin-top:3px}
+.toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}.toolbar input{padding:9px;border:1px solid #d8dde7;border-radius:8px}.tag{font-size:10px;padding:4px 7px;border-radius:12px;background:#eef2f7}.timeline{display:flex;gap:4px;align-items:end;height:130px}.bar{flex:1;background:#dcebe8;border-radius:5px 5px 0 0;position:relative}.bar.hot{background:#f6b7ad}.bar span{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:9px;color:#667085}
+.stepper{display:flex;gap:0;margin:8px 0 18px}.step{flex:1;padding:10px;text-align:center;background:#f1f4f8;border-right:1px solid #fff;font-size:10px}.step.done{background:#dff7ef;color:#087f67;font-weight:700}.step.active{background:#147d68;color:#fff;font-weight:700}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.formgrid label{font-size:11px;color:#667085}.formgrid input,.formgrid select,.formgrid textarea{width:100%;padding:9px;margin-top:5px;border:1px solid #d8dde7;border-radius:8px;font-family:inherit}.full{grid-column:1/-1}
+.policy{display:grid;grid-template-columns:1fr 1fr;gap:10px}.policy div{padding:11px;background:#f8fafc;border-radius:9px;font-size:11px}.policy b{display:block;margin-bottom:3px}
+.section-actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-bottom:12px}
+.form-actions{display:flex;gap:8px;margin-top:14px}
+.approval-actions{display:flex;gap:6px}
+.btn.small{padding:6px 9px;font-size:10px}
+.stat-green{color:#067647}.stat-amber{color:#a15c00}.stat-red{color:#b42318}
+.profile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:15px}
+.profile{background:#f8fafc;border-radius:10px;padding:12px}.profile b{display:block;font-size:13px;margin-bottom:4px}
+.doctor-card{display:flex;gap:12px;align-items:center;border:1px solid #e6eaf0;border-radius:11px;padding:12px;background:#fff}
+.avatar{width:42px;height:42px;border-radius:50%;background:#e8fff8;color:#087f67;display:flex;align-items:center;justify-content:center;font-weight:800}
+.dashboard-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}
+.dashboard-filter select{padding:8px;border:1px solid #d8dde7;border-radius:8px;background:#fff}
+@media(max-width:950px){.profile-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.profile-grid{grid-template-columns:1fr}.approval-actions{flex-direction:column}}
+@media(max-width:950px){.side{width:70px}.brand{font-size:0}.brand span{font-size:20px}.nav button{font-size:0;text-align:center}.nav i{font-size:18px}.side-note{display:none}.main{margin-left:70px;width:calc(100% - 70px);padding:18px}.cards{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+@media(max-width:600px){.cards,.controls,.kpis,.formgrid,.policy{grid-template-columns:1fr}.main{padding:12px}.top h1{font-size:19px}.top{align-items:flex-start;gap:10px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+<div class="brand">CareFlow <span>AI</span></div>
+<div class="nav">
+<button class="active" onclick="show('dashboard',this)"><i>⌂</i>Dashboard</button>
+<button onclick="show('patients',this)"><i>♙</i>Patients & Registration</button>
+<button onclick="show('approvals',this)"><i>✓</i>Patient Approvals</button>
+<button onclick="show('doctors',this)"><i>⚕</i>Doctors</button>
+<button onclick="show('hospital',this)"><i>▦</i>Hospital Dashboard</button>
+<button onclick="show('appointments',this)"><i>▣</i>Appointments</button>
+<button onclick="show('flow',this)"><i>☷</i>Patient Flow</button>
+<button onclick="show('forecast',this)"><i>◴</i>AI Forecast</button>
+<button onclick="show('capacity',this)"><i>▥</i>Capacity</button>
+<button onclick="show('simulator',this)"><i>⚙</i>Queue Simulator</button>
+<button onclick="show('agent',this)"><i>✦</i>AI Agent</button>
+<button onclick="show('redistribution',this)"><i>⇄</i>Redistribution</button>
+<button onclick="show('reports',this)"><i>▤</i>Reports</button>
+<button onclick="show('settings',this)"><i>⚑</i>Policies</button>
+</div>
+<div class="side-note"><b>Operational AI</b><br>Forecasting, simulation and scheduling support only. No diagnosis or treatment decisions.</div>
+</aside>
+<main class="main">
+<div class="top"><div><h1 id="title">Hospital Operations Dashboard</h1><div class="muted">AI-powered patient demand forecasting, queue simulation & load balancing</div></div><div class="badge">● System Online · Synthetic Data</div></div>
+
+<section id="dashboard" class="page active">
+<div class="cards">
+<div class="card"><div class="label">Predicted Patients Today</div><div class="value">486</div><div class="up">↑ 6.4% vs baseline</div></div>
+<div class="card"><div class="label">Patients In Queue</div><div class="value">74</div><div class="warn">Peak 10:00–12:00</div></div>
+<div class="card"><div class="label">Average Waiting Time</div><div class="value">24 min</div><div class="up">↓ 9 min vs static plan</div></div>
+<div class="card"><div class="label">Capacity Utilization</div><div class="value">87%</div><div class="danger">2 departments at risk</div></div>
+</div>
+<div class="grid">
+<div class="panel"><h3>Hourly Arrival Forecast vs Capacity</h3><div class="chart"><canvas id="demandChart"></canvas></div></div>
+<div class="panel"><h3>Congestion & Exceptions</h3>
+<div class="alert critical"><strong>🔴 Cardiology overload</strong>42 arrivals / 30 capacity · 10:00 AM</div>
+<div class="alert"><strong>🟠 Dermatology risk</strong>31 arrivals / 25 capacity · 11:00 AM</div>
+<div class="alert ok"><strong>🟢 Pediatrics stable</strong>82% utilization · no action required</div>
+<div class="alert ok"><strong>✓ Data quality</strong>98% synthetic records complete</div>
+</div></div>
+<div class="grid">
+<div class="panel"><h3>Department Load</h3><table><tr><th>Department</th><th>Forecast</th><th>Capacity</th><th>Util.</th><th>Status</th></tr>
+<tr><td>Cardiology</td><td>42</td><td>30</td><td>140%</td><td><span class="status red">Overloaded</span></td></tr>
+<tr><td>Dermatology</td><td>31</td><td>25</td><td>124%</td><td><span class="status amber">High</span></td></tr>
+<tr><td>Pediatrics</td><td>28</td><td>34</td><td>82%</td><td><span class="status green">Stable</span></td></tr>
+<tr><td>Orthopedics</td><td>22</td><td>29</td><td>76%</td><td><span class="status green">Stable</span></td></tr></table></div>
+<div class="panel"><h3>AI Decision Snapshot</h3><p class="muted">Agent has evaluated demand, service capacity and policy constraints.</p>
+<div class="recommend"><h4>Best feasible action</h4><div class="recrow"><span>Redistribute</span><b>7 Cardiology slots</b></div><div class="recrow"><span>Temporary staffing</span><b>+1 staff</b></div><div class="recrow"><span>Expected wait</span><b>31 → 15 min</b></div><div class="recrow"><span>Feasibility</span><b>94%</b></div></div></div>
+</div></section>
+
+
+<section id="patients" class="page">
+  <div class="grid">
+    <div class="panel">
+      <div class="toolbar"><h3>Patient Registration</h3><span class="tag">Demo / Local Storage</span></div>
+      <div class="formgrid">
+        <div><label>Full Name</label><input id="pName" placeholder="Enter patient name"></div>
+        <div><label>Age</label><input id="pAge" type="number" min="0" placeholder="Age"></div>
+        <div><label>Gender</label><select id="pGender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+        <div><label>Phone</label><input id="pPhone" placeholder="Phone number"></div>
+        <div><label>Department</label><select id="pDept"><option>Cardiology</option><option>Dermatology</option><option>Pediatrics</option><option>Orthopedics</option><option>General Medicine</option></select></div>
+        <div><label>Preferred Doctor</label><select id="pDoctor"><option>Dr. Ananya Rao</option><option>Dr. Rahul Verma</option><option>Dr. Priya Sharma</option><option>Dr. Kiran Kumar</option></select></div>
+        <div><label>Appointment Date</label><input id="pDate" type="date"></div>
+        <div><label>Appointment Time</label><input id="pTime" type="time"></div>
+        <div class="full"><label>Reason / Notes</label><textarea id="pNotes" rows="3" placeholder="Brief non-clinical appointment notes"></textarea></div>
+      </div>
+      <div class="form-actions"><button class="btn" onclick="registerPatient()">Register Patient</button><button class="btn secondary" onclick="clearPatientForm()">Clear</button></div>
+    </div>
+    <div class="panel">
+      <h3>Registration Summary</h3>
+      <div class="kpis">
+        <div class="mini">Total Registered<b id="registeredCount">0</b></div>
+        <div class="mini">Pending Approval<b id="pendingCount">0</b></div>
+        <div class="mini">Approved<b id="approvedCount">0</b></div>
+        <div class="mini">Today<b id="todayCount">0</b></div>
+      </div>
+      <div class="recommend"><h4>Workflow</h4><p class="muted">Register → Admin approval → Appointment confirmation → Patient queue → Service → Completion.</p></div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:15px">
+    <div class="toolbar"><h3>Registered Patients</h3><input id="patientSearch" placeholder="Search patient..." oninput="renderPatients()"></div>
+    <table id="patientTable"><tr><th>ID</th><th>Patient</th><th>Department</th><th>Doctor</th><th>Appointment</th><th>Status</th><th>Action</th></tr></table>
+  </div>
+</section>
+
+<section id="approvals" class="page">
+  <div class="cards">
+    <div class="card"><div class="label">Pending Approvals</div><div class="value" id="approvalPending">0</div><div class="warn">Needs admin review</div></div>
+    <div class="card"><div class="label">Approved Patients</div><div class="value" id="approvalApproved">0</div><div class="up">Ready for queue</div></div>
+    <div class="card"><div class="label">Rejected</div><div class="value" id="approvalRejected">0</div><div class="danger">Requires follow-up</div></div>
+    <div class="card"><div class="label">Approval Rate</div><div class="value" id="approvalRate">0%</div><div class="up">Registration workflow</div></div>
+  </div>
+  <div class="panel" style="margin-top:15px">
+    <div class="toolbar"><h3>Patient Approval Queue</h3><span class="tag">Hospital Admin</span></div>
+    <table id="approvalTable"><tr><th>Patient</th><th>Department</th><th>Doctor</th><th>Appointment</th><th>Registered</th><th>Status</th><th>Action</th></tr></table>
+  </div>
+</section>
+
+<section id="doctors" class="page">
+  <div class="cards">
+    <div class="card"><div class="label">Total Doctors</div><div class="value" id="doctorTotal">18</div><div class="up">Hospital roster</div></div>
+    <div class="card"><div class="label">Available Now</div><div class="value" id="doctorAvailable">14</div><div class="up">On duty</div></div>
+    <div class="card"><div class="label">Busy / In Service</div><div class="value">4</div><div class="warn">Currently serving</div></div>
+    <div class="card"><div class="label">Departments</div><div class="value">8</div><div class="up">Specialty coverage</div></div>
+  </div>
+  <div class="panel" style="margin-top:15px">
+    <div class="toolbar"><h3>Doctors & Hospital Departments</h3><input id="doctorSearch" placeholder="Search doctor or department..." oninput="renderDoctors()"></div>
+    <table id="doctorTable"><tr><th>Doctor</th><th>Department</th><th>Experience</th><th>Room</th><th>Patients Today</th><th>Availability</th></tr></table>
+  </div>
+</section>
+
+<section id="hospital" class="page">
+  <div class="toolbar"><h3>Hospital Management Dashboard</h3>
+    <div class="dashboard-filter"><select id="hospitalDeptFilter" onchange="renderHospital()"><option>All Departments</option><option>Cardiology</option><option>Dermatology</option><option>Pediatrics</option><option>Orthopedics</option><option>General Medicine</option></select></div>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="label">Registered Patients</div><div class="value" id="hPatients">0</div><div class="up">All registrations</div></div>
+    <div class="card"><div class="label">Pending Approvals</div><div class="value" id="hPending">0</div><div class="warn">Admin action required</div></div>
+    <div class="card"><div class="label">Approved Appointments</div><div class="value" id="hApproved">0</div><div class="up">Confirmed flow</div></div>
+    <div class="card"><div class="label">Doctors On Duty</div><div class="value">18</div><div class="up">92% roster coverage</div></div>
+  </div>
+  <div class="grid">
+    <div class="panel"><h3>Department Overview</h3><table id="hospitalDeptTable">
+      <tr><th>Department</th><th>Doctors</th><th>Patients</th><th>Capacity</th><th>Utilization</th><th>Status</th></tr>
+    </table></div>
+    <div class="panel"><h3>Hospital Activity</h3>
+      <div class="alert ok"><strong>Registration system</strong>Patient onboarding is active.</div>
+      <div class="alert"><strong>Approval workflow</strong>Pending registrations are waiting for hospital admin review.</div>
+      <div class="alert ok"><strong>Doctor directory</strong>Roster and department assignments are available.</div>
+      <div class="recommend"><h4>Operational rule</h4><p class="muted">Only approved patients enter the confirmed appointment/queue workflow. Clinical diagnosis and treatment remain outside this operational system.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="appointments" class="page">
+<div class="panel"><div class="toolbar"><h3>Appointment & Slot Management</h3><span class="tag">Synthetic records</span></div>
+<table><tr><th>Slot</th><th>Department</th><th>Scheduled</th><th>Forecast</th><th>Capacity</th><th>Action</th></tr>
+<tr><td>09:00–10:00</td><td>Cardiology</td><td>28</td><td>34</td><td>30</td><td><span class="status amber">Review</span></td></tr>
+<tr><td>10:00–11:00</td><td>Cardiology</td><td>30</td><td>42</td><td>30</td><td><span class="status red">Redistribute</span></td></tr>
+<tr><td>11:00–12:00</td><td>Dermatology</td><td>24</td><td>31</td><td>25</td><td><span class="status red">Redistribute</span></td></tr>
+<tr><td>12:00–01:00</td><td>Pediatrics</td><td>25</td><td>23</td><td>34</td><td><span class="status green">Keep</span></td></tr>
+</table></div>
+<div class="panel" style="margin-top:15px"><h3>Slot Adjustment Workflow</h3><div class="stepper"><div class="step done">1 · Detect</div><div class="step done">2 · Forecast</div><div class="step active">3 · Recommend</div><div class="step">4 · Approve</div><div class="step">5 · Monitor</div></div><button class="btn" onclick="alert('Recommendation sent to the simulated operations approval queue.')">Send Plan for Approval</button></div>
+</section>
+
+<section id="flow" class="page">
+<div class="panel"><div class="toolbar"><h3>Live Patient Flow Monitor</h3><input placeholder="Search token or department..." oninput="filterRows(this.value)"></div>
+<table id="flowTable"><tr><th>Token</th><th>Department</th><th>Arrival</th><th>Service</th><th>Wait</th><th>Queue</th><th>Status</th></tr>
+<tr><td>#A101</td><td>Cardiology</td><td>09:18</td><td>12 min</td><td>8 min</td><td>3</td><td><span class="status green">In Service</span></td></tr>
+<tr><td>#A102</td><td>Cardiology</td><td>09:25</td><td>15 min</td><td>21 min</td><td>5</td><td><span class="status amber">Waiting</span></td></tr>
+<tr><td>#A103</td><td>Dermatology</td><td>09:32</td><td>10 min</td><td>14 min</td><td>4</td><td><span class="status amber">Waiting</span></td></tr>
+<tr><td>#A104</td><td>Pediatrics</td><td>09:37</td><td>9 min</td><td>4 min</td><td>1</td><td><span class="status green">In Service</span></td></tr>
+<tr><td>#A105</td><td>Cardiology</td><td>09:41</td><td>14 min</td><td>—</td><td>7</td><td><span class="status red">Queued</span></td></tr>
+</table></div></section>
+
+<section id="forecast" class="page">
+<div class="grid"><div class="panel"><h3>7-Day Demand Forecast</h3><div class="chart"><canvas id="forecastChart"></canvas></div></div>
+<div class="panel"><h3>Forecast Model Evaluation</h3><div class="kpis"><div class="mini">MAE<b>4.8</b></div><div class="mini">MAPE<b>7.2%</b></div><div class="mini">Peak Day<b>Wed</b></div><div class="mini">Confidence<b>92%</b></div></div><div class="recommend"><h4>Forecast inputs</h4><p class="muted">Historical arrivals · scheduled appointments · specialty · time window · day-of-week · service time · staff capacity.</p></div></div></div>
+<div class="panel" style="margin-top:15px"><h3>Hourly Risk Timeline</h3><div class="timeline"><div class="bar" style="height:45%"><span>8</span></div><div class="bar" style="height:62%"><span>9</span></div><div class="bar hot" style="height:100%"><span>10</span></div><div class="bar hot" style="height:91%"><span>11</span></div><div class="bar" style="height:72%"><span>12</span></div><div class="bar" style="height:55%"><span>1</span></div><div class="bar" style="height:68%"><span>2</span></div><div class="bar" style="height:48%"><span>3</span></div><div class="bar" style="height:38%"><span>4</span></div></div></div>
+</section>
+
+<section id="capacity" class="page">
+<div class="cards"><div class="card"><div class="label">Doctors On Duty</div><div class="value">18</div><div class="up">92% roster coverage</div></div><div class="card"><div class="label">Active Service Counters</div><div class="value">27</div><div class="up">+2 added today</div></div><div class="card"><div class="label">Available Slots</div><div class="value">112</div><div class="warn">34 peak-hour slots</div></div><div class="card"><div class="label">Unused Capacity</div><div class="value">13%</div><div class="up">Redistributable</div></div></div>
+<div class="panel" style="margin-top:15px"><h3>Capacity by Department</h3><table><tr><th>Department</th><th>Staff</th><th>Service time</th><th>Hourly capacity</th><th>Forecast peak</th><th>Gap</th></tr>
+<tr><td>Cardiology</td><td>3</td><td>14 min</td><td>30</td><td>42</td><td><b class="danger">-12</b></td></tr>
+<tr><td>Dermatology</td><td>2</td><td>12 min</td><td>25</td><td>31</td><td><b class="danger">-6</b></td></tr>
+<tr><td>Pediatrics</td><td>3</td><td>10 min</td><td>34</td><td>28</td><td><b class="up">+6</b></td></tr>
+<tr><td>Orthopedics</td><td>3</td><td>12 min</td><td>29</td><td>22</td><td><b class="up">+7</b></td></tr></table></div>
+</section>
+
+<section id="simulator" class="page">
+<div class="panel"><h3>Queue & Capacity Simulator</h3><div class="controls">
+<div><label>Department</label><select id="dept"><option>Cardiology</option><option>Dermatology</option><option>Pediatrics</option><option>Orthopedics</option></select></div>
+<div><label>Staff / Doctors</label><input id="staff" type="number" value="3" min="1"></div>
+<div><label>Average service time (min)</label><input id="service" type="number" value="14" min="1"></div>
+<div><label>Expected arrivals</label><input id="arrivals" type="number" value="42" min="1"></div>
+<div><label>Available slots</label><input id="slots" type="number" value="30" min="1"></div>
+<div><label>Redistributed appointments</label><input id="moved" type="number" value="0" min="0"></div>
+<div style="display:flex;align-items:end;gap:7px"><button class="btn" onclick="simulate()">Run Simulation</button><button class="btn secondary" onclick="resetSim()">Reset</button></div>
+</div>
+<div class="kpis"><div class="mini">Estimated Wait<b id="wait">31 min</b></div><div class="mini">Utilization<b id="util">140%</b></div><div class="mini">Queue Risk<b id="risk" class="danger">HIGH</b></div><div class="mini">Capacity Gap<b id="gap">12</b></div></div>
+<div class="recommend"><h4>Simulation insight</h4><div id="simtext">Current configuration is projected to overload the department. Try staffing or redistribution changes and run again.</div></div>
+</div></section>
+
+<section id="agent" class="page">
+<div class="grid"><div class="panel"><h3>✦ Autonomous Operations Agent</h3><p class="muted">Observe → reason → simulate → optimize → recommend → request approval → monitor.</p>
+<div class="stepper"><div class="step done">Observe</div><div class="step done">Forecast</div><div class="step done">Simulate</div><div class="step active">Optimize</div><div class="step">Approve</div></div>
+<div class="alert critical"><strong>Detected bottleneck</strong>Cardiology demand exceeds peak capacity by 12 patients.</div>
+<div class="recommend"><h4>Recommended Plan</h4><div class="recrow"><span>Move appointments</span><b>7 → 11:30 AM</b></div><div class="recrow"><span>Add temporary staff</span><b>+1 from 10–11 AM</b></div><div class="recrow"><span>Control new slots</span><b>Pause 5 slots</b></div><div class="recrow"><span>Expected wait</span><b>31 → 15 min</b></div></div>
+<button class="btn" style="margin-top:12px" onclick="approvePlan()">Approve Simulated Plan</button></div>
+<div class="panel"><h3>Decision Rationale</h3><div class="policy"><div><b>Demand evidence</b>Forecast predicts 42 arrivals.</div><div><b>Capacity evidence</b>Current peak capacity is 30.</div><div><b>Policy constraint</b>No patient data or clinical decisions.</div><div><b>Feasibility</b>94% based on available staff/slots.</div></div><div class="kpis"><div class="mini">Wait reduction<b>51.6%</b></div><div class="mini">Utilization<b>84%</b></div><div class="mini">Actions<b>3</b></div><div class="mini">Risk<b>Low</b></div></div></div></div>
+</section>
+
+<section id="redistribution" class="page">
+<div class="panel"><h3>Slot Redistribution Planner</h3><p class="muted">Move excess demand from overloaded windows into available capacity while respecting operational limits.</p>
+<table><tr><th>From</th><th>To</th><th>Department</th><th>Slots</th><th>Reason</th><th>Result</th></tr>
+<tr><td>10:00–11:00</td><td>11:30–12:30</td><td>Cardiology</td><td>7</td><td>Peak overload</td><td><span class="status green">Feasible</span></td></tr>
+<tr><td>11:00–12:00</td><td>01:00–02:00</td><td>Dermatology</td><td>4</td><td>High demand</td><td><span class="status green">Feasible</span></td></tr>
+<tr><td>10:00–11:00</td><td>02:00–03:00</td><td>Cardiology</td><td>3</td><td>Capacity gap</td><td><span class="status amber">Review</span></td></tr></table>
+<div class="recommend"><h4>Optimization objective</h4><p class="muted">Minimize waiting time + overload + unnecessary staffing changes, subject to capacity, appointment and hospital policy constraints.</p></div></div></section>
+
+<section id="reports" class="page">
+<div class="cards"><div class="card"><div class="label">Forecast MAE</div><div class="value">4.8</div></div><div class="card"><div class="label">Forecast MAPE</div><div class="value">7.2%</div></div><div class="card"><div class="label">Avg Wait Reduction</div><div class="value">31%</div></div><div class="card"><div class="label">Recommendation Feasibility</div><div class="value">94%</div></div></div>
+<div class="panel" style="margin-top:15px"><h3>Static Scheduling vs AI Optimization</h3><table><tr><th>Metric</th><th>Static</th><th>AI Optimized</th><th>Improvement</th></tr><tr><td>Average waiting</td><td>31 min</td><td>15 min</td><td>51.6%</td></tr><tr><td>Peak utilization</td><td>94%</td><td>84%</td><td>10 pts</td></tr><tr><td>Overloaded slots</td><td>9</td><td>3</td><td>66.7%</td></tr><tr><td>Capacity balance</td><td>Uneven</td><td>Balanced</td><td>Improved</td></tr></table></div>
+<div class="panel" style="margin-top:15px"><h3>Evaluation Framework</h3><div class="policy"><div><b>Forecast accuracy</b>MAE and MAPE on synthetic holdout data.</div><div><b>Queue performance</b>Average and peak waiting time.</div><div><b>Resource utilization</b>Staff/counter utilization by specialty.</div><div><b>Recommendation feasibility</b>Constraint satisfaction rate.</div></div></div>
+</section>
+
+<section id="settings" class="page">
+<div class="grid"><div class="panel"><h3>Hospital Operational Policies</h3><div class="policy"><div><b>Maximum utilization</b>Target below 90% during peak periods.</div><div><b>Maximum wait target</b>Keep outpatient average below 20 minutes.</div><div><b>Staffing rule</b>Temporary staff only when forecast utilization exceeds 110%.</div><div><b>Redistribution rule</b>Move appointments only into available capacity.</div><div><b>Data rule</b>Use synthetic/de-identified patient-flow data.</div><div><b>Clinical boundary</b>No diagnosis, treatment or clinical recommendations.</div></div></div>
+<div class="panel"><h3>System Architecture</h3><div class="stepper"><div class="step done">Synthetic Data</div><div class="step done">Forecast</div><div class="step done">Queue Model</div><div class="step done">OR Optimize</div><div class="step active">Agent</div></div><p class="muted">Planned production stack: Python · pandas · forecasting model · SimPy · OR-Tools · LLM tools · FastAPI · Streamlit/Web UI.</p><button class="btn" onclick="alert('Demo mode: policy settings are displayed but not persisted.')">Save Policy</button></div></div>
+</section>
+</main></div>
+<script>
+const titles={dashboard:'Hospital Operations Dashboard',patients:'Patient Registration & Records',approvals:'Patient Approval Queue',doctors:'Doctors & Hospital Staff',hospital:'Hospital Management Dashboard',appointments:'Appointment & Slot Management',flow:'Patient Flow Monitor',forecast:'AI Demand Forecast',capacity:'Staff & Service Capacity',simulator:'Queue & Capacity Simulator',agent:'AI Recommendation Agent',redistribution:'Slot Redistribution Planner',reports:'Performance & Evaluation Reports',settings:'Hospital Policies & System Design'};
+function show(id,btn){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');document.getElementById('title').textContent=titles[id];if(id==='forecast')setTimeout(makeForecast,50);if(['patients','approvals','hospital'].includes(id))refreshPatientViews();if(id==='doctors')renderDoctors()}
+new Chart(document.getElementById('demandChart'),{type:'line',data:{labels:['8 AM','9 AM','10 AM','11 AM','12 PM','1 PM','2 PM','3 PM','4 PM'],datasets:[{label:'Predicted arrivals',data:[18,29,42,38,34,27,31,25,19],tension:.35},{label:'Capacity',data:[25,30,30,30,30,30,30,30,25],borderDash:[6,6],tension:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true}}}});
+let fc;function makeForecast(){if(fc)return;fc=new Chart(document.getElementById('forecastChart'),{type:'bar',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[{label:'Predicted patients',data:[452,471,506,489,478,421,367]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}})}
+function simulate(){let staff=+document.getElementById('staff').value,service=+document.getElementById('service').value,arr=+document.getElementById('arrivals').value,moved=+document.getElementById('moved').value;let effective=Math.max(1,arr-moved),capacity=Math.max(1,staff)*Math.floor(60/service),util=Math.round(effective/capacity*100),gap=Math.max(0,effective-capacity);let wait=Math.max(4,Math.round((effective/capacity)*22+Math.max(0,gap)*1.1-3));let risk=util>120?'HIGH':util>100?'MEDIUM':'LOW';document.getElementById('wait').textContent=wait+' min';document.getElementById('util').textContent=util+'%';document.getElementById('gap').textContent=gap;document.getElementById('risk').textContent=risk;document.getElementById('risk').className=risk==='HIGH'?'danger':risk==='MEDIUM'?'warn':'up';document.getElementById('simtext').textContent=risk==='LOW'?'Configuration is within projected service capacity. Maintain current staffing and monitor arrivals.':`Projected overload is ${gap} patients. Try adding staff or moving appointments into a lower-load time window.`}
+function resetSim(){document.getElementById('staff').value=3;document.getElementById('service').value=14;document.getElementById('arrivals').value=42;document.getElementById('moved').value=0;simulate()}
+function approvePlan(){alert('Demo approval recorded. In the production version this action would call the operations approval API and create an audit event.')}
+function filterRows(v){v=v.toLowerCase();document.querySelectorAll('#flowTable tr').forEach((r,i)=>{if(i===0)return;r.style.display=r.innerText.toLowerCase().includes(v)?'':'none'})}
+
+/* Patient + hospital management demo data. Data is persisted in browser localStorage. */
+const doctorData=[
+ {name:'Dr. Ananya Rao',dept:'Cardiology',exp:'12 yrs',room:'C-201',patients:18,status:'Available'},
+ {name:'Dr. Rahul Verma',dept:'Cardiology',exp:'9 yrs',room:'C-202',patients:21,status:'In Service'},
+ {name:'Dr. Priya Sharma',dept:'Dermatology',exp:'8 yrs',room:'D-104',patients:16,status:'Available'},
+ {name:'Dr. Kiran Kumar',dept:'Pediatrics',exp:'11 yrs',room:'P-101',patients:14,status:'Available'},
+ {name:'Dr. Meera Reddy',dept:'Orthopedics',exp:'15 yrs',room:'O-205',patients:12,status:'In Service'},
+ {name:'Dr. Arjun Singh',dept:'General Medicine',exp:'7 yrs',room:'G-110',patients:19,status:'Available'},
+ {name:'Dr. Sneha Iyer',dept:'Neurology',exp:'10 yrs',room:'N-301',patients:11,status:'Available'},
+ {name:'Dr. Vivek Rao',dept:'ENT',exp:'6 yrs',room:'E-102',patients:13,status:'Available'}
+];
+const deptBase={
+ 'Cardiology':{doctors:3,capacity:30},
+ 'Dermatology':{doctors:2,capacity:25},
+ 'Pediatrics':{doctors:3,capacity:34},
+ 'Orthopedics':{doctors:3,capacity:29},
+ 'General Medicine':{doctors:4,capacity:40},
+ 'Neurology':{doctors:1,capacity:14},
+ 'ENT':{doctors:1,capacity:16},
+ 'Ophthalmology':{doctors:1,capacity:15}
+};
+function getPatients(){try{return JSON.parse(localStorage.getItem('careflowPatients')||'[]')}catch(e){return[]}}
+function savePatients(a){localStorage.setItem('careflowPatients',JSON.stringify(a))}
+function registerPatient(){
+  const name=document.getElementById('pName').value.trim(), age=document.getElementById('pAge').value, phone=document.getElementById('pPhone').value.trim();
+  if(!name||!age||!phone){alert('Please enter patient name, age and phone.');return}
+  const a=getPatients();
+  const p={id:'PT-'+String(Date.now()).slice(-6),name,age,gender:document.getElementById('pGender').value,phone,dept:document.getElementById('pDept').value,doctor:document.getElementById('pDoctor').value,date:document.getElementById('pDate').value||'Not set',time:document.getElementById('pTime').value||'Not set',notes:document.getElementById('pNotes').value,status:'Pending Approval',registered:new Date().toLocaleDateString()};
+  a.unshift(p);savePatients(a);clearPatientForm();refreshPatientViews();alert('Patient registered successfully. Approval is now pending.');
+}
+function clearPatientForm(){['pName','pAge','pPhone','pDate','pTime','pNotes'].forEach(id=>document.getElementById(id).value='')}
+function statusBadge(s){return s==='Approved'?'<span class="status green">Approved</span>':s==='Rejected'?'<span class="status red">Rejected</span>':'<span class="status amber">Pending</span>'}
+function renderPatients(){
+  const q=(document.getElementById('patientSearch')?.value||'').toLowerCase(), a=getPatients();
+  const rows=a.filter(p=>(p.name+' '+p.id+' '+p.dept+' '+p.doctor).toLowerCase().includes(q));
+  document.getElementById('patientTable').innerHTML='<tr><th>ID</th><th>Patient</th><th>Department</th><th>Doctor</th><th>Appointment</th><th>Status</th><th>Action</th></tr>'+
+  (rows.length?rows.map(p=>`<tr><td>${p.id}</td><td><b>${p.name}</b><br><span class="muted">${p.age} yrs · ${p.gender}</span></td><td>${p.dept}</td><td>${p.doctor}</td><td>${p.date}<br>${p.time}</td><td>${statusBadge(p.status)}</td><td><button class="btn small secondary" onclick="viewPatient('${p.id}')">View</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">No registered patients yet.</td></tr>');
+}
+function renderApprovals(){
+  const a=getPatients(), pending=a.filter(p=>p.status==='Pending Approval'), approved=a.filter(p=>p.status==='Approved'), rejected=a.filter(p=>p.status==='Rejected');
+  document.getElementById('approvalPending').textContent=pending.length;document.getElementById('approvalApproved').textContent=approved.length;document.getElementById('approvalRejected').textContent=rejected.length;
+  document.getElementById('approvalRate').textContent=(a.length?Math.round(approved.length/a.length*100):0)+'%';
+  document.getElementById('approvalTable').innerHTML='<tr><th>Patient</th><th>Department</th><th>Doctor</th><th>Appointment</th><th>Registered</th><th>Status</th><th>Action</th></tr>'+
+  (a.length?a.map(p=>`<tr><td><b>${p.name}</b><br><span class="muted">${p.id}</span></td><td>${p.dept}</td><td>${p.doctor}</td><td>${p.date} ${p.time}</td><td>${p.registered}</td><td>${statusBadge(p.status)}</td><td><div class="approval-actions">${p.status==='Pending Approval'?`<button class="btn small" onclick="updateApproval('${p.id}','Approved')">Approve</button><button class="btn small secondary" onclick="updateApproval('${p.id}','Rejected')">Reject</button>`:'—'}</div></td></tr>`).join(''):'<tr><td colspan="7" class="muted">No patient registrations available.</td></tr>');
+}
+function updateApproval(id,status){
+  const a=getPatients(),p=a.find(x=>x.id===id);if(!p)return;p.status=status;savePatients(a);refreshPatientViews();alert(p.name+' has been '+status.toLowerCase()+'.');
+}
+function viewPatient(id){const p=getPatients().find(x=>x.id===id);if(p)alert(`Patient: ${p.name}\nID: ${p.id}\nDepartment: ${p.dept}\nDoctor: ${p.doctor}\nAppointment: ${p.date} ${p.time}\nStatus: ${p.status}`)}
+function renderDoctors(){
+  const q=(document.getElementById('doctorSearch')?.value||'').toLowerCase(), rows=doctorData.filter(d=>(d.name+' '+d.dept).toLowerCase().includes(q));
+  document.getElementById('doctorTable').innerHTML='<tr><th>Doctor</th><th>Department</th><th>Experience</th><th>Room</th><th>Patients Today</th><th>Availability</th></tr>'+
+  rows.map(d=>`<tr><td><div class="doctor-card"><div class="avatar">${d.name.replace('Dr. ','').split(' ').map(x=>x[0]).join('').slice(0,2)}</div><div><b>${d.name}</b><div class="muted">Hospital Medical Staff</div></div></div></td><td>${d.dept}</td><td>${d.exp}</td><td>${d.room}</td><td>${d.patients}</td><td>${d.status==='Available'?'<span class="status green">Available</span>':'<span class="status amber">In Service</span>'}</td></tr>`).join('');
+}
+function renderHospital(){
+  const a=getPatients(), filter=document.getElementById('hospitalDeptFilter')?.value||'All Departments';
+  document.getElementById('hPatients').textContent=a.length;document.getElementById('hPending').textContent=a.filter(p=>p.status==='Pending Approval').length;document.getElementById('hApproved').textContent=a.filter(p=>p.status==='Approved').length;
+  const depts=Object.keys(deptBase).filter(d=>filter==='All Departments'||d===filter);
+  document.getElementById('hospitalDeptTable').innerHTML='<tr><th>Department</th><th>Doctors</th><th>Patients</th><th>Capacity</th><th>Utilization</th><th>Status</th></tr>'+
+  depts.map(d=>{const n=a.filter(p=>p.dept===d&&p.status==='Approved').length,cap=deptBase[d].capacity,u=Math.round((n||0)/cap*100),s=u>110?'<span class="status red">Overloaded</span>':u>90?'<span class="status amber">High</span>':'<span class="status green">Stable</span>';return `<tr><td><b>${d}</b></td><td>${deptBase[d].doctors}</td><td>${n}</td><td>${cap}</td><td>${u}%</td><td>${s}</td></tr>`}).join('');
+}
+function refreshPatientViews(){
+  const a=getPatients(),today=new Date().toISOString().slice(0,10);
+  document.getElementById('registeredCount').textContent=a.length;
+  document.getElementById('pendingCount').textContent=a.filter(p=>p.status==='Pending Approval').length;
+  document.getElementById('approvedCount').textContent=a.filter(p=>p.status==='Approved').length;
+  document.getElementById('todayCount').textContent=a.filter(p=>p.date===today).length;
+  renderPatients();renderApprovals();renderHospital();
+}
+refreshPatientViews();renderDoctors();
+if(!document.getElementById('pDate').value) document.getElementById('pDate').value=new Date().toISOString().slice(0,10);
+</script>
+</body></html>
